@@ -1,0 +1,52 @@
+# Guardrail #2: an HTTPRoute may only attach to platform-approved Gateways.
+# One global Constraint (see ../constraints/approved-gateways.yaml) uses this.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: httprouteapprovedgateways
+spec:
+  crd:
+    spec:
+      names:
+        kind: HTTPRouteApprovedGateways
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            allowedGateways:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package httprouteapprovedgateways
+
+        violation[{"msg": msg}] {
+          ref := input.review.object.spec.parentRefs[_]
+          not approved(ref)
+          msg := sprintf(
+            "HTTPRoute parentRef %q/%q is not an approved Gateway",
+            [refNamespace(ref), ref.name],
+          )
+        }
+
+        # parentRef.namespace defaults to the route's own namespace when omitted.
+        refNamespace(ref) = ns {
+          ns := ref.namespace
+        }
+        refNamespace(ref) = ns {
+          not ref.namespace
+          ns := input.review.object.metadata.namespace
+        }
+
+        approved(ref) {
+          gw := input.parameters.allowedGateways[_]
+          ref.name == gw.name
+          refNamespace(ref) == gw.namespace
+        }

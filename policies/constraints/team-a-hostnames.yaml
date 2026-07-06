@@ -1,0 +1,21 @@
+# Per-team: HTTPRoutes in team-a may only use hostnames under
+# team-a.internal.tasleem.online. The platform adds one of these per onboarded
+# team (matching the namespace's allowed-domain annotation).
+#
+# Roll out safely: enforcementAction dryrun -> warn -> deny.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: HTTPRouteAllowedHostnames
+metadata:
+  name: team-a-hostnames
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        kinds: ["HTTPRoute"]
+    namespaces:
+      - team-a
+  parameters:
+    allowedSuffixes:
+      - .team-a.internal.tasleem.online
+      - team-a.internal.tasleem.online

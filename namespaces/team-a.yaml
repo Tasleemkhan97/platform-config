@@ -1,0 +1,16 @@
+# Example app-team namespace. The platform creates one of these per onboarded
+# team. Two pieces of metadata drive governance:
+#   - label  platform.tasleem.online/gateway-access: "true"
+#            -> the Gateway's allowedRoutes selects this namespace, so its
+#               HTTPRoutes may attach to the shared Gateway.
+#   - annotation platform.tasleem.online/allowed-domain
+#            -> the hostname the team is delegated; the Policy Controller
+#               hostname constraint for this team reads the same value.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    platform.tasleem.online/gateway-access: "true"
+  annotations:
+    platform.tasleem.online/allowed-domain: team-a.internal.tasleem.online

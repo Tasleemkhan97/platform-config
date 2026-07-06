@@ -1,0 +1,44 @@
+# Guardrail #1: an HTTPRoute may only use hostnames under its team's delegated
+# domain. Parameterised so a single template serves every team; each team gets a
+# Constraint (see ../constraints/) scoped to its namespace with its own suffixes.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: httprouteallowedhostnames
+spec:
+  crd:
+    spec:
+      names:
+        kind: HTTPRouteAllowedHostnames
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            allowedSuffixes:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package httprouteallowedhostnames
+
+        violation[{"msg": msg}] {
+          host := input.review.object.spec.hostnames[_]
+          not allowed(host)
+          msg := sprintf(
+            "HTTPRoute hostname %q is not permitted in this namespace; allowed suffixes: %v",
+            [host, input.parameters.allowedSuffixes],
+          )
+        }
+
+        # A route with no hostnames would match everything — deny that too.
+        violation[{"msg": msg}] {
+          not input.review.object.spec.hostnames
+          msg := "HTTPRoute must set spec.hostnames; wildcards/empty are not allowed"
+        }
+
+        allowed(host) {
+          suffix := input.parameters.allowedSuffixes[_]
+          endswith(host, suffix)
+        }

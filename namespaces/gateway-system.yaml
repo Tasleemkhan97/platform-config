@@ -1,0 +1,7 @@
+# Platform namespace that owns the shared internal Gateway.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+  labels:
+    platform.tasleem.online/owner: platform

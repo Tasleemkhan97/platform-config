@@ -1,0 +1,51 @@
+# Per-team RepoSync: reconciles ONLY into the team-a namespace from the team's
+# own GitHub repo. The platform creates this; the team never touches cluster
+# config directly — they only push to their repo.
+apiVersion: configsync.gke.io/v1beta1
+kind: RepoSync
+metadata:
+  name: repo-sync
+  namespace: team-a
+spec:
+  sourceFormat: unstructured
+  git:
+    repo: https://github.com/<github-org>/team-a-app.git
+    branch: main
+    dir: /
+    auth: token
+    secretRef:
+      name: git-creds # a PAT Secret in the team-a namespace (see app-team-template/README.md)
+---
+# RBAC for the RepoSync reconciler service account so it may manage the app's
+# objects (Deployment/Service/HTTPRoute) inside team-a only.
+# NOTE: verify the reconciler SA name for your Config Sync version. For a RepoSync
+# named "repo-sync", it is `ns-reconciler-team-a` in config-management-system.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: team-a-app-manager
+  namespace: team-a
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["*"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-app-manager
+  namespace: team-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: team-a-app-manager
+subjects:
+  - kind: ServiceAccount
+    name: ns-reconciler-team-a
+    namespace: config-management-system

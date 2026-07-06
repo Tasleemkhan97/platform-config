@@ -1,0 +1,33 @@
+# Shared internal Gateway, platform-owned, in the gateway-system namespace.
+# App-team HTTPRoutes attach cross-namespace, gated by the namespace label
+# selector below (only namespaces labelled platform.tasleem.online/gateway-access="true").
+#
+# TLS: per-app Certificate Manager certs, referenced by name (comma-separated) on
+# the listener. This list should be DERIVED from the Terraform `certificates`
+# map (keys) rather than hand-edited — see gke-internal-frontend/docs/governance-gitops-plan.md.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: frontend-gateway
+  namespace: gateway-system
+spec:
+  gatewayClassName: gke-l7-rilb
+  addresses:
+    - type: NamedAddress
+      value: internal-frontend-ip
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        options:
+          networking.gke.io/cert-manager-certs: tasleem-online-managedcert
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              platform.tasleem.online/gateway-access: "true"

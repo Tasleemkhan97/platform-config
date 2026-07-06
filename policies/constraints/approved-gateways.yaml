@@ -1,0 +1,18 @@
+# Global: every HTTPRoute (in any namespace) may only attach to the shared
+# frontend-gateway in gateway-system.
+#
+# Roll out safely: enforcementAction dryrun -> warn -> deny.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: HTTPRouteApprovedGateways
+metadata:
+  name: approved-gateways
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        kinds: ["HTTPRoute"]
+  parameters:
+    allowedGateways:
+      - name: frontend-gateway
+        namespace: gateway-system
